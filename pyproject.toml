@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fl-studio-assistant"
+version = "0.4.0"
+description = "AI assistant for FL Studio: Claude & Antigravity MCP server, hands-free 'Hey Studio' voice control, singing timing/pitch coach, LUFS mix & master analyzer, beat and MIDI builder."
+readme = "README.md"
+requires-python = ">=3.11"
+keywords = [
+  "fl-studio", "fl studio", "mcp", "model-context-protocol", "claude", "antigravity", "ai-music",
+  "music-production", "daw", "midi", "loopmidi", "voice-control", "vocal-coach", "pitch-detection",
+  "lufs", "mixing", "mastering", "beat-maker", "audio-analysis", "windows",
+]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Operating System :: Microsoft :: Windows",
+  "Topic :: Multimedia :: Sound/Audio :: MIDI",
+  "Topic :: Multimedia :: Sound/Audio :: Analysis",
+  "Intended Audience :: End Users/Desktop",
+]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "numpy>=2.0",
+  "scipy>=1.14",
+  "mcp>=2.0",
+  "python-multipart>=0.0.12",
+  "watchdog>=4.0",
+]
+
+[project.optional-dependencies]
+voice = ["faster-whisper>=1.0", "pywin32; sys_platform == 'win32'"]
+loopback = ["pyaudiowpatch; sys_platform == 'win32'"]
+test = ["pytest>=7", "httpx>=0.27"]
+all = ["fl-studio-assistant[voice,loopback,test]"]
+
+[project.scripts]
+fl-assistant-server = "fl_assistant.server:main"
+fl-assistant-mcp = "fl_assistant.mcp_server:main"
+fl-assistant-cli = "fl_assistant.cli:main"
+fl-assistant-pitcherd = "fl_assistant.pitcherd:main"
+
+[tool.setuptools.packages.find]
+include = ["fl_assistant*"]
+
+[tool.setuptools.package-data]
+fl_assistant = ["static/*.html", "fl_script/*.py"]

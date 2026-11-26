@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="fla-session-token" content="__FLA_SESSION_TOKEN__" />
+  <title>FL Studio AI Assistant</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #181c26;
+      --border: #2a3142;
+      --text: #eef1f7;
+      --muted: #98a2b3;
+      --accent: #f97316;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0 0 10px 0; font-size: 1.05rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      min-width: 0;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #222836;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: #0f1117; border-color: var(--accent); }
+    button.rec { background: #991b1b; border-color: #ef4444; }
+    input, select {
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f1117;
+      color: var(--text);
+      max-width: 100%;
+    }
+    pre {
+      margin: 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #0f1117;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-size: 0.82rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.16); color: var(--ok); }
+    .badge.warn { background: rgba(234, 179, 8, 0.16); color: var(--warn); }
+    .badge.err { background: rgba(239, 68, 68, 0.16); color: var(--err); }
+    .list { display: grid; gap: 8px; margin-top: 10px; }
+    .item {
+      padding: 10px;
+      border-radius: 8px;
+      background: #121620;
+      border: 1px solid var(--border);
+      overflow-wrap: anywhere;
+      font-size: 0.9rem;
+    }
+    .banner {
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      overflow-wrap: anywhere;
+    }
+    .banner.err { background: rgba(239, 68, 68, 0.14); border: 1px solid var(--err); }
+    .banner.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid var(--ok); }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div style="min-width:0">
+        <h1>FL Studio AI Assistant</h1>
+        <div class="sub">Claude + Antigravity Connected · Zero-Token Realtime Control · Sound Physics · DJ · Distribution</div>
+      </div>
+      <div class="row">
+        <button type="button" id="btnRefresh" class="primary">Refresh Doctor</button>
+        <button type="button" id="btnInstallScript">FL Script Guide (Read-Only Safe)</button>
+        <button type="button" id="btnConnectAI">Connect Claude &amp; Antigravity</button>
+      </div>
+    </header>
+
+    <div id="globalStatus" aria-live="polite"></div>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2>Realtime Studio Talk &amp; Coach (0 AI Tokens)</h2>
+        <label class="row sub" style="cursor:pointer">
+          <input type="checkbox" id="speakReplies" style="min-height:20px;width:20px" />
+          Speak replies aloud
+        </label>
+      </div>
+      <form id="talkForm" class="row" style="margin-top:8px">
+        <input id="talkInput" type="text" placeholder="Type or speak: 'record track 1', 'stop', 'bpm 140', '808 disappears on phone', 'dj eq swap'" style="flex:1;min-width:200px" />
+        <button type="button" id="btnVoiceMic">Voice Mic</button>
+        <button type="submit" id="btnTalkSend" class="primary">Run</button>
+      </form>
+      <div id="talkResult" class="list">
+        <div class="item">Connecting to realtime studio engine...</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2>1. Connection &amp; Driver Doctor</h2>
+          <span id="readyBadge" class="badge warn">Checking...</span>
+        </div>
+        <div id="doctorBody" class="list">
+          <div class="item">Running Windows, ASIO, MIDI, and FL Studio checks...</div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>2. Mic &amp; Input Pre-Check</h2>
+        <div class="row">
+          <label for="micSelect" class="sub">Input:</label>
+          <select id="micSelect" style="flex:1;min-width:0"></select>
+          <button type="button" id="btnMicTest">Test Mic (1.2s)</button>
+        </div>
+        <div id="micResult" class="list">
+          <div class="item">Click "Test Mic" and speak or clap to verify signal and clipping.</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>3. FL Studio Transport &amp; Mixer</h2>
+        <div class="row">
+          <button type="button" data-transport="play">Play</button>
+          <button type="button" data-transport="stop">Stop</button>
+          <button type="button" class="rec" data-transport="record" data-enabled="true">Record ON</button>
+          <button type="button" data-transport="record" data-enabled="false">Record OFF</button>
+          <button type="button" data-transport="metronome">Metronome</button>
+          <button type="button" data-transport="count_in">Count-in</button>
+          <button type="button" data-transport="undo">Undo</button>
+          <button type="button" data-transport="save">Save Project</button>
+          <button type="button" data-transport="ping">Ping FL</button>
+        </div>
+        <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
+          <div class="row">
+            <label for="trackNum" class="sub">Mixer Track:</label>
+            <input id="trackNum" type="number" min="0" max="125" value="1" style="width:84px" />
+            <button type="button" data-mixer="arm" data-val="true">Arm</button>
+            <button type="button" data-mixer="mute" data-val="true">Mute</button>
+            <button type="button" data-mixer="solo" data-val="true">Solo</button>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <label for="trackVol" class="sub">Vol (0-100%):</label>
+            <input id="trackVol" type="range" min="0" max="100" value="80" style="flex:1;min-width:120px" />
+            <button type="button" id="btnSetVol">Apply Vol</button>
+          </div>
+        </div>
+        <div id="controlStatus" class="list"></div>
+      </article>
+
+      <article class="card">
+        <h2>4. Mix, Master &amp; Platform Distribution Check (.wav)</h2>
+        <form id="analyzeForm" class="list">
+          <input id="wavFile" type="file" accept=".wav" required />
+          <div class="row">
+            <select id="genreSelect" style="flex:1">
+              <option value="general">General</option>
+              <option value="trap">Trap / Hip-Hop</option>
+              <option value="edm">EDM / Electronic</option>
+              <option value="pop">Pop / Vocals</option>
+            </select>
+            <select id="platformSelect" style="flex:1">
+              <option value="mix">Mix Check (-6 dBFS)</option>
+              <option value="all">All Platforms (Spotify/Apple/YT/TikTok/Club)</option>
+              <option value="spotify">Spotify (-14 LUFS)</option>
+              <option value="apple_music">Apple Music (-16 LUFS)</option>
+              <option value="youtube">YouTube (-14 LUFS)</option>
+              <option value="tiktok_reels">TikTok / Reels (Phone Speaker)</option>
+              <option value="club_dj_wav">Club / DJ PA (-8.5 LUFS)</option>
+            </select>
+            <button type="submit" id="btnAnalyze" class="primary">Analyze WAV</button>
+          </div>
+        </form>
+        <div id="analyzeResult" class="list">
+          <div class="item">Drop an exported FL Studio .wav to verify LUFS, True Peak (-1 dBTP), phone/club translation, and EQ fixes.</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <div class="row" style="justify-content:space-between">
+          <h2>Live FL State (SysEx v2)</h2>
+          <span id="stateBadge" class="badge warn">No telemetry</span>
+        </div>
+        <div id="stateBody" class="list"><div class="item">Waiting for FL Studio telemetry on FLA-State...</div></div>
+        <div class="row" style="margin-top:8px">
+          <button type="button" id="btnReplay">Replay from start</button>
+          <span id="loopbackInfo" class="sub"></span>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Singing Coach, Melody &amp; Tempo (.wav)</h2>
+        <form id="coachForm" class="list">
+          <input id="coachFile" type="file" accept=".wav" required />
+          <div class="row">
+            <select id="coachAction" style="flex:1">
+              <option value="coach">Coach: timing offset vs rushing + pitch</option>
+              <option value="melody">Extract melody + key (for harmony)</option>
+              <option value="tempo">Estimate BPM + meter (a-cappella)</option>
+            </select>
+            <input id="coachBpm" type="number" min="20" max="400" step="0.01" placeholder="BPM (optional)" style="width:130px" />
+            <select id="coachMeter">
+              <option>4/4</option><option>3/4</option><option>6/8</option><option>12/8</option><option>5/4</option><option>7/8</option>
+            </select>
+            <button type="submit" id="btnCoach" class="primary">Run</button>
+          </div>
+        </form>
+        <div id="coachResult" class="list"></div>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>Beat &amp; Chord Builder</h2>
+        <div class="row">
+          <label for="drumChannel" class="sub">Channel:</label>
+          <input id="drumChannel" type="number" min="0" max="125" value="0" style="width:80px" />
+          <input id="drumPattern" type="text" value="x...x...x...x..." aria-label="Step pattern" style="flex:1;min-width:160px" />
+          <button type="button" id="btnDrums">Write steps</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input id="midChords" type="text" value="C G Am F" aria-label="Chords" style="flex:1;min-width:140px" />
+          <input id="midMelody" type="text" value="E4:1 G4:1 A4:2" aria-label="Melody" style="flex:1;min-width:140px" />
+          <input id="midBpm" type="number" min="20" max="400" value="120" aria-label="BPM" style="width:84px" />
+          <button type="button" id="btnExportMid">Export .mid</button>
+        </div>
+        <div id="builderStatus" class="list"></div>
+      </article>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>5. Sound Physics, DJ, Instruments &amp; Plugin Skills</h2>
+        <div class="row">
+          <input id="bpmInput" type="number" min="20" max="400" value="140" style="width:96px" aria-label="BPM" />
+          <button type="button" id="btnBpmCalc">BPM Grid</button>
+          <input id="skillQuery" type="text" placeholder="Search: dj, 808 phone, reverb pre-delay, compressor..." style="flex:1;min-width:160px" />
+          <button type="button" id="btnSkillSearch">Search Skills</button>
+        </div>
+        <div id="skillsResult" class="list">
+          <div class="item">Search any plugin, instrument, DJ transition, music theory, sound physics, or distribution rule.</div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>6. Connect Any AI Agent (Claude, Antigravity, OpenAPI)</h2>
+        <div id="connectorsBody" class="list">
+          <div class="item">Loading MCP, OpenAPI, and CLI connection configs...</div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+
+    function makeItem(title, text) {
+      const div = document.createElement("div");
+      div.className = "item";
+      const strong = document.createElement("strong");
+      strong.textContent = title + ": ";
+      div.appendChild(strong);
+      div.appendChild(document.createTextNode(text));
+      return div;
+    }
+
+    function setBanner(targetId, ok, text) {
+      const box = el(targetId);
+      box.innerHTML = "";
+      const b = document.createElement("div");
+      b.className = "banner " + (ok ? "ok" : "err");
+      b.textContent = text;
+      box.appendChild(b);
+    }
+
+    function speakText(text) {
+      if (!el("speakReplies").checked || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    // WebSocket realtime connection with HTTP fallback
+    let rtSocket = null;
+    function connectRealtimeWs() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const token = (document.querySelector('meta[name="fla-session-token"]') || {}).content || "";
+      rtSocket = new WebSocket(`${proto}//${location.host}/ws/realtime?token=${encodeURIComponent(token)}`);
+      rtSocket.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        const box = el("talkResult");
+        box.innerHTML = "";
+        if (msg.type === "error") {
+          box.appendChild(makeItem("Error", msg.message || msg.code || "Invalid message"));
+          return;
+        }
+        if (msg.type === "welcome") {
+          box.appendChild(makeItem("Live Status", msg.brief.ready ? "Ready for FL control" : msg.brief.next_fix));
+          box.appendChild(makeItem("Suggestion", msg.suggestion));
+        } else {
+          box.appendChild(makeItem("Assistant (0 tokens)", msg.reply || msg.message || "Done."));
+          if (msg.suggestion) box.appendChild(makeItem("Next Suggestion", msg.suggestion));
+          if (msg.reply) speakText(msg.reply);
+        }
+      };
+      rtSocket.onclose = () => {
+        rtSocket = null;
+      };
+    }
+
+    async function sendUtterance(text) {
+      const clean = (text || "").trim();
+      if (!clean) return;
+      if (rtSocket && rtSocket.readyState === WebSocket.OPEN) {
+        rtSocket.send(JSON.stringify({ text: clean }));
+        return;
+      }
+      const box = el("talkResult");
+      const btn = el("btnTalkSend");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/realtime/command", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: clean }),
+        });
+        const data = await res.json();
+        box.innerHTML = "";
+        box.appendChild(makeItem("Assistant (0 tokens)", data.reply || data.message || "Done."));
+        if (data.suggestion) box.appendChild(makeItem("Next Suggestion", data.suggestion));
+        if (data.reply) speakText(data.reply);
+      } catch (err) {
+        box.innerHTML = "";
+        box.appendChild(makeItem("Error", err.message));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    el("talkForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendUtterance(el("talkInput").value);
+    });
+
+    el("btnVoiceMic").addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setBanner("globalStatus", false, "Browser voice recognition unavailable here; type your command in the box.");
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "en-US";
+      rec.onresult = (evt) => {
+        const spoken = evt.results[0][0].transcript;
+        el("talkInput").value = spoken;
+        sendUtterance(spoken);
+      };
+      rec.start();
+    });
+
+    async function loadDoctor() {
+      const btn = el("btnRefresh");
+      btn.disabled = true;
+      el("readyBadge").className = "badge warn";
+      el("readyBadge").textContent = "Checking...";
+      try {
+        const res = await fetch("/api/doctor");
+        const data = await res.json();
+        const body = el("doctorBody");
+        body.innerHTML = "";
+
+        const ready = Boolean(data.ready_for_full_control);
+        el("readyBadge").className = "badge " + (ready ? "ok" : "err");
+        el("readyBadge").textContent = ready ? "Ready for Full Control" : "Action Needed";
+
+        body.appendChild(makeItem("FL Studio", data.fl_studio.installed ? ("Found (" + (data.fl_studio.user_data_dir || data.fl_studio.install_dir) + ")") : "Not installed / not opened yet"));
+        body.appendChild(makeItem("FL Script", data.fl_studio.script_installed ? "Installed" : "Not installed"));
+        body.appendChild(makeItem("Virtual MIDI", data.virtual_midi.has_virtual_bridge ? data.virtual_midi.out_port.name : "Missing loopMIDI / FLAssistant port"));
+        body.appendChild(makeItem("ASIO Drivers", data.asio_drivers.length ? data.asio_drivers.join(", ") : "None registered"));
+
+        const micSelect = el("micSelect");
+        micSelect.innerHTML = "";
+        const inputs = data.audio_devices.inputs || [];
+        if (inputs.length === 0) {
+          const opt = document.createElement("option");
+          opt.value = "0";
+          opt.textContent = "No audio input detected";
+          micSelect.appendChild(opt);
+        } else {
+          inputs.forEach((d) => {
+            const opt = document.createElement("option");
+            opt.value = String(d.id);
+            opt.textContent = `${d.id}: ${d.name} (${d.channels}ch)`;
+            micSelect.appendChild(opt);
+          });
+        }
+
+        if ((data.fix_steps || []).length) {
+          data.fix_steps.forEach((step, idx) => body.appendChild(makeItem(`Fix ${idx + 1}`, step)));
+        }
+      } catch (err) {
+        setBanner("globalStatus", false, "Failed to load diagnostics: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadConnectors() {
+      try {
+        const res = await fetch("/api/connectors");
+        const cfg = await res.json();
+        const box = el("connectorsBody");
+        box.innerHTML = "";
+        box.appendChild(makeItem("OpenAPI / REST", `${cfg.rest_openapi.openapi_schema_url} (Docs: ${cfg.rest_openapi.docs_url})`));
+        box.appendChild(makeItem("MCP HTTP", `${cfg.mcp_streamable_http.start_command} -> ${cfg.mcp_streamable_http.url}`));
+        const pre = document.createElement("pre");
+        pre.textContent = JSON.stringify(cfg.mcp_stdio.mcpServers, null, 2);
+        box.appendChild(pre);
+      } catch (err) {
+        el("connectorsBody").innerHTML = "";
+        el("connectorsBody").appendChild(makeItem("Error", err.message));
+      }
+    }
+
+    el("btnRefresh").addEventListener("click", loadDoctor);
+
+    el("btnInstallScript").addEventListener("click", async () => {
+      const btn = el("btnInstallScript");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/install-script", { method: "POST" });
+        const data = await res.json();
+        setBanner("globalStatus", Boolean(data.ok), data.ok ? ("Installed to " + data.installed_path + ". " + data.next_step) : data.message);
+        await loadDoctor();
+      } catch (err) {
+        setBanner("globalStatus", false, err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    el("btnConnectAI").addEventListener("click", async () => {
+      const btn = el("btnConnectAI");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/connectors/install", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ apply: true }),
+        });
+        const data = await res.json();
+        const summary = Object.entries(data.clients || {}).map(([k, v]) => `${k}: ${v.ok ? "connected" : v.message}`).join(" | ");
+        setBanner("globalStatus", Boolean(data.ok), `${summary}. ${data.note || ""}`);
+      } catch (err) {
+        setBanner("globalStatus", false, err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    el("btnMicTest").addEventListener("click", async () => {
+      const btn = el("btnMicTest");
+      btn.disabled = true;
+      const box = el("micResult");
+      box.innerHTML = "";
+      box.appendChild(makeItem("Recording", "Listening for 1.2s..."));
+      try {
+        const res = await fetch("/api/mic-test", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ device_id: Number(el("micSelect").value || 0), duration_sec: 1.2 }),
+        });
+        const data = await res.json();
+        box.innerHTML = "";
+        if (!data.ok) {
+          box.appendChild(makeItem("Error", data.message));
+        } else {
+          box.appendChild(makeItem("Status", `${data.status.toUpperCase()} (Peak: ${data.peak_dbfs} dBFS, RMS: ${data.rms_dbfs} dBFS)`));
+          box.appendChild(makeItem("Coach", data.advice));
+        }
+      } catch (err) {
+        box.innerHTML = "";
+        box.appendChild(makeItem("Error", err.message));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.querySelectorAll("[data-transport]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          const enabled = btn.dataset.enabled !== "false";
+          const action = btn.dataset.transport;
+          // record (ON), undo and save change the FL project: require an explicit confirmation.
+          let confirmFlag = false;
+          if ((action === "record" && enabled) || action === "undo" || action === "save") {
+            const question = { undo: "Undo the last action in FL Studio?", save: "Save the FL Studio project now?", record: "Start recording in FL Studio?" }[action];
+            confirmFlag = window.confirm(question);
+            if (!confirmFlag) {
+              setBanner("controlStatus", false, `Cancelled ${action}. Nothing was sent.`);
+              return;
+            }
+          }
+          const res = await fetch("/api/fl/transport", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action, enabled, confirm: confirmFlag }),
+          });
+          const data = await res.json();
+          setBanner("controlStatus", Boolean(data.ok), data.ok ? `Sent ${data.action} (CC ${data.cc}=${data.value})` : data.message);
+        } catch (err) {
+          setBanner("controlStatus", false, err.message);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    document.querySelectorAll("[data-mixer]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          const track = Number(el("trackNum").value || 1);
+          const res = await fetch("/api/fl/mixer", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ track, action: btn.dataset.mixer, value: btn.dataset.val === "true" }),
+          });
+          const data = await res.json();
+          setBanner("controlStatus", Boolean(data.ok), data.ok ? `Mixer command sent: ${data.action}` : data.message);
+        } catch (err) {
+          setBanner("controlStatus", false, err.message);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+
+    el("btnSetVol").addEventListener("click", async () => {
+      const btn = el("btnSetVol");
+      btn.disabled = true;
+      try {
+        const track = Number(el("trackNum").value || 1);
+        const value = Number(el("trackVol").value || 80) / 100.0;
+        const res = await fetch("/api/fl/mixer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ track, action: "volume", value }),
+        });
+        const data = await res.json();
+        setBanner("controlStatus", Boolean(data.ok), data.ok ? `Set Track ${track} volume to ${Math.round(value * 100)}%` : data.message);
+      } catch (err) {
+        setBanner("controlStatus", false, err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    el("analyzeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fileInput = el("wavFile");
+      if (!fileInput.files || !fileInput.files[0]) return;
+      const btn = el("btnAnalyze");
+      btn.disabled = true;
+      const box = el("analyzeResult");
+      box.innerHTML = "";
+      box.appendChild(makeItem("Analyzing", "Measuring LUFS, 4x True Peak, sub-mono, and platform translation..."));
+      try {
+        const choice = el("platformSelect").value;
+        const fd = new FormData();
+        fd.append("file", fileInput.files[0]);
+        fd.append("genre", el("genreSelect").value);
+        const endpoint = choice === "mix" ? "/api/analyze" : "/api/distribute";
+        fd.append(choice === "mix" ? "mode" : "platform", choice);
+        const res = await fetch(endpoint, { method: "POST", body: fd });
+        const data = await res.json();
+        box.innerHTML = "";
+        if (!data.ok) {
+          box.appendChild(makeItem("Error", data.message));
+          return;
+        }
+        if (choice === "mix") {
+          const m = data.metrics;
+          box.appendChild(makeItem("Levels", `Integrated ${m.integrated_lufs} LUFS | True Peak ${m.true_peak_dbtp} dBTP | Peak ${m.peak_dbfs} dBFS`));
+        } else {
+          const s = data.summary;
+          box.appendChild(makeItem("Master Summary", `${s.integrated_lufs} LUFS | ${s.true_peak_dbtp} dBTP | Mono Loss ${s.mono_fold_loss_db ?? 0} dB`));
+          (data.translation_checks || []).forEach((t) => box.appendChild(makeItem("Translation", t)));
+          Object.entries(data.platforms || {}).forEach(([p, info]) => {
+            box.appendChild(makeItem(p, `${info.status.toUpperCase()} (Gain ${info.gain_adjustment_db >= 0 ? "+" : ""}${info.gain_adjustment_db} dB) - ${info.note}`));
+          });
+        }
+        (data.coaching || []).forEach((tip) => box.appendChild(makeItem(`${tip.issue} -> ${tip.plugin}`, tip.fl_action)));
+      } catch (err) {
+        box.innerHTML = "";
+        box.appendChild(makeItem("Error", err.message));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    el("btnBpmCalc").addEventListener("click", async () => {
+      const btn = el("btnBpmCalc");
+      btn.disabled = true;
+      const box = el("skillsResult");
+      try {
+        const bpm = Number(el("bpmInput").value || 120);
+        const res = await fetch(`/api/acoustics/bpm?bpm=${encodeURIComponent(bpm)}`);
+        const data = await res.json();
+        box.innerHTML = "";
+        if (!data.ok) {
+          box.appendChild(makeItem("Error", data.message));
+        } else {
+          box.appendChild(makeItem("Grid (ms)", Object.entries(data.grid_ms).map(([k, v]) => `${k}: ${v}ms`).join(" | ")));
+          Object.entries(data.fl_studio_tips).forEach(([k, v]) => box.appendChild(makeItem(k, v)));
+        }
+      } catch (err) {
+        box.innerHTML = "";
+        box.appendChild(makeItem("Error", err.message));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    el("btnSkillSearch").addEventListener("click", async () => {
+      const q = (el("skillQuery").value || "").trim();
+      if (!q) return;
+      const btn = el("btnSkillSearch");
+      btn.disabled = true;
+      const box = el("skillsResult");
+      try {
+        const res = await fetch(`/api/knowledge/search?q=${encodeURIComponent(q)}&limit=6`);
+        const data = await res.json();
+        box.innerHTML = "";
+        if (!data.ok || !data.results.length) {
+          box.appendChild(makeItem("Result", data.message || "No matching skill notes found."));
+        } else {
+          data.results.forEach((r) => box.appendChild(makeItem(r.topic, r.guidance)));
+        }
+      } catch (err) {
+        box.innerHTML = "";
+        box.appendChild(makeItem("Error", err.message));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function postJson(url, body) {
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+      return res.json();
+    }
+
+    async function pollState() {
+      try {
+        const data = await (await fetch("/api/state")).json();
+        const st = data.state || {};
+        const body = el("stateBody");
+        body.innerHTML = "";
+        el("stateBadge").className = "badge " + (st.connected ? "ok" : "warn");
+        el("stateBadge").textContent = st.connected ? (st.recording ? "RECORDING" : (st.playing ? "Playing" : "Connected")) : "No telemetry";
+        if (st.connected) {
+          body.appendChild(makeItem("Tempo / Meter", `${st.tempo} BPM, ${st.meter}`));
+          body.appendChild(makeItem("Track / Pattern", `Track ${st.track}, Pattern ${st.pattern}`));
+          body.appendChild(makeItem("Peak", st.peak_db === null || st.peak_db === undefined ? "-" : `${st.peak_db} dB`));
+          body.appendChild(makeItem("Link", `${st.protocol}${st.rtt_ms ? ", " + st.rtt_ms + " ms RTT" : ""}`));
+        } else {
+          body.appendChild(makeItem("Status", data.message || "Create loopMIDI ports FLA-Cmd and FLA-State (see Doctor)."));
+        }
+      } catch (err) { /* server restarting */ }
+    }
+
+    el("btnReplay").addEventListener("click", async () => {
+      const data = await postJson("/api/fl/replay");
+      setBanner("controlStatus", Boolean(data.ok), data.reply || data.message || "");
+    });
+
+    el("coachForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = el("coachFile").files && el("coachFile").files[0];
+      if (!f) return;
+      const action = el("coachAction").value;
+      const fd = new FormData();
+      fd.append("file", f);
+      const bpm = el("coachBpm").value;
+      if (bpm && action !== "tempo") fd.append("bpm", bpm);
+      if (action !== "tempo") fd.append("meter", el("coachMeter").value);
+      const box = el("coachResult");
+      box.innerHTML = "";
+      box.appendChild(makeItem("Working", "Analysing..."));
+      el("btnCoach").disabled = true;
+      try {
+        const data = await (await fetch("/api/" + action, { method: "POST", body: fd })).json();
+        box.innerHTML = "";
+        if (!data.ok) { box.appendChild(makeItem("Error", data.message || data.code)); return; }
+        if (action === "coach") {
+          const t = data.timing || {}; const p = data.pitch || {};
+          box.appendChild(makeItem("Timing", t.ok ? `offset ${t.offset_ms} ms, residual ${t.residual_rms_ms} ms, rushing bars [${(t.rushing_bars || []).join(", ")}], dragging bars [${(t.dragging_bars || []).join(", ")}]` : (t.message || "-")));
+          box.appendChild(makeItem("Pitch", p.ok ? `mean ${p.mean_cents} cents, ${p.pct_off}% notes off` : (p.message || "-")));
+          (data.plan.actions || []).forEach((a) => box.appendChild(makeItem("Fix: " + a.fix, a.how || a.why || "")));
+        } else if (action === "melody") {
+          box.appendChild(makeItem("Key", `${data.key} (${(data.scale || []).join(" ")})`));
+          box.appendChild(makeItem("Chords", (data.diatonic_chords || []).join("  ")));
+          box.appendChild(makeItem("Notes", data.notes.slice(0, 24).map((n) => `${n.note_name}@${n.start_beat}`).join(" ")));
+        } else {
+          (data.candidates || []).forEach((c) => box.appendChild(makeItem(c.meter, `${c.bpm} BPM (confidence ${c.confidence})`)));
+        }
+      } catch (err) {
+        box.innerHTML = ""; box.appendChild(makeItem("Error", err.message));
+      } finally { el("btnCoach").disabled = false; }
+    });
+
+    el("btnDrums").addEventListener("click", async () => {
+      const data = await postJson("/api/fl/drums", { channel: Number(el("drumChannel").value || 0), pattern: el("drumPattern").value });
+      setBanner("builderStatus", Boolean(data.ok), data.ok ? `Wrote ${data.steps} steps to channel ${data.channel}` : (data.message || data.code));
+    });
+
+    el("btnExportMid").addEventListener("click", async () => {
+      const tracks = [];
+      if (el("midChords").value.trim()) tracks.push({ name: "Chords", channel: 1, chords: el("midChords").value.trim() });
+      if (el("midMelody").value.trim()) tracks.push({ name: "Melody", channel: 2, melody: el("midMelody").value.trim() });
+      const data = await postJson("/api/export/mid", { filename: "idea_" + Date.now(), bpm: Number(el("midBpm").value || 120), tracks });
+      setBanner("builderStatus", Boolean(data.ok), data.ok ? `Saved ${data.path}. ${data.next_step}` : (data.message || data.code || "Failed"));
+    });
+
+    fetch("/api/live/loopback").then((r) => r.json()).then((d) => { el("loopbackInfo").textContent = d.available ? "Loopback meter available" : "Loopback meter off (optional pyaudiowpatch)"; }).catch(() => {});
+
+    loadDoctor();
+    loadConnectors();
+    connectRealtimeWs();
+    pollState();
+    setInterval(pollState, 2000);
+  </script>
+</body>
+</html>
