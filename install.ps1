@@ -53,10 +53,10 @@ $venvPy = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 Ok ".venv ready"
 
 # 3. Install the package
-$extras = @("test")
+$extras = @()
 if ($Voice -or (Ask "Install offline 'Hey Studio' voice control? (downloads faster-whisper, ~200 MB)")) { $extras += "voice" }
 if ($Loopback -or (Ask "Install live master loopback metering? (pyaudiowpatch)")) { $extras += "loopback" }
-$spec = ".[" + ($extras -join ",") + "]"
+$spec = if ($extras.Count -gt 0) { ".[" + ($extras -join ",") + "]" } else { "." }
 Step "Installing fl-studio-assistant $spec"
 & $venvPy -m pip install -e $spec
 if ($LASTEXITCODE -ne 0) { Warn "pip install failed - see the messages above."; exit 1 }

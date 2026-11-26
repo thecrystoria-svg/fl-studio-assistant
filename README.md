@@ -28,7 +28,6 @@
 - [Safety](#safety)
 - [Troubleshooting & FAQ](#troubleshooting--faq)
 - [How It Works](#how-it-works)
-- [Development & Tests](#development--tests)
 - [Disclaimer](#disclaimer)
 
 ---
@@ -101,7 +100,7 @@
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\activate
-pip install -e ".[test]"          # core
+pip install -e .                 # core
 pip install -e ".[voice]"         # optional: offline "Hey Studio" (faster-whisper)
 pip install -e ".[loopback]"      # optional: live master metering (pyaudiowpatch)
 python -m fl_assistant.installer  # copies the FL controller script
@@ -293,16 +292,6 @@ Common commands are handled locally with zero tokens. Only open-ended questions 
 | `voice.py`, `selfheal.py`, `escalation.py`, `realtime.py` | Voice, safe auto-tweaks, AI hand-off, command router |
 | `server.py`, `mcp_server.py`, `cli.py` | Dashboard/REST, MCP, CLI |
 | `safety.py` | Write boundary (SafeIO + audit hook) |
-
----
-
-## Development & Tests
-```powershell
-.\.venv\Scripts\python -m pytest -v
-```
-The suite (380+ tests) runs without FL Studio or MIDI hardware. It uses the real controller script on fake FL modules, a fake winmm driver and synthetic audio. The server tests need `pip install -e ".[test]"`.
-
-Contributions are welcome: open an issue or pull request. Please keep all file writes going through `fl_assistant/safety.py`.
 
 ---
 
